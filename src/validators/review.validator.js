@@ -114,6 +114,7 @@ const adminList = [
   oneOf('status', STATUSES),
   ratingQuery,
   boolQuery('reported'),
+  boolQuery('toCheck'), // held OR reported (the "To check" total)
   query('sellerId').optional({ values: 'falsy' }).isInt({ min: 1 }).withMessage('sellerId must be a positive number').toInt(),
   query('buyerId').optional({ values: 'falsy' }).isInt({ min: 1 }).withMessage('buyerId must be a positive number').toInt(),
   query('search').optional({ values: 'falsy' }).trim().isLength({ max: 100 }).withMessage('search can be at most 100 characters'),

@@ -53,9 +53,10 @@ const dateQuery = (field, endOfDay) =>
     .bail()
     .customSanitizer((v) => new Date(/^\d{4}-\d{2}-\d{2}$/.test(v) ? `${v}T${endOfDay ? '23:59:59' : '00:00:00'}+02:00` : v));
 
-// GET /admin/contact-messages, /export
+// GET /admin/contact-messages, /export   (status "open" = new + read: still awaiting a reply)
+const LIST_STATUSES = [...STATUSES, 'open'];
 const list = [
-  query('status').optional({ values: 'falsy' }).trim().toLowerCase().isIn(STATUSES).withMessage(`status must be one of: ${STATUSES.join(', ')}`),
+  query('status').optional({ values: 'falsy' }).trim().toLowerCase().isIn(LIST_STATUSES).withMessage(`status must be one of: ${LIST_STATUSES.join(', ')}`),
   query('subject').optional({ values: 'falsy' }).trim().toLowerCase().isIn(SUBJECTS).withMessage(`subject must be one of: ${SUBJECTS.join(', ')}`),
   query('senderType').optional({ values: 'falsy' }).trim().toLowerCase().isIn(SENDER_TYPES).withMessage(`senderType must be one of: ${SENDER_TYPES.join(', ')}`),
   query('search').optional({ values: 'falsy' }).trim().isLength({ max: 100 }).withMessage('search is too long'),

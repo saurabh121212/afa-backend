@@ -3,7 +3,8 @@ const { body, param, query } = require('express-validator');
 const { MAX_LIMIT } = require('../utils/pagination');
 const { VAT_STATUS, VAT_SELLER_TYPES } = require('../config/vat');
 
-const STATUSES = Object.values(VAT_STATUS).filter((s) => s !== VAT_STATUS.NONE); // pending, approved, rejected
+// pending, approved, rejected, and none (sellers who never applied: the "Not Registered" card)
+const STATUSES = Object.values(VAT_STATUS);
 
 const userIdParam = param('userId').isInt({ min: 1 }).withMessage('User id must be a positive number').toInt();
 

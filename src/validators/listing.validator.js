@@ -284,11 +284,11 @@ const adminList = [
   query('sort').optional({ values: 'falsy' }).trim().isIn(['newest', 'oldest']).withMessage('sort must be newest or oldest'),
   // true = only listings hidden because the seller needs VAT registration
   query('vatHold')
-    .optional({ values: 'falsy' })
-    .isIn(['true', 'false'])
+    .optional({ values: 'null' }) // not 'falsy': it would drop the value false
+    .isIn(['true', 'false', ''])
     .withMessage('vatHold must be true or false')
     .bail()
-    .customSanitizer((v) => v === 'true'),
+    .customSanitizer((v) => (v === '' ? undefined : v === 'true')), // "" = no filter
   ...paging,
 ];
 

@@ -310,6 +310,11 @@ async function buildWhere(query = {}) {
     where.status = { [Op.in]: [R.PENDING, R.FAILED] };
     where.bankDetails = null;
   }
+  if (query.readyToPay === true) {
+    // Same rule as the "Ready to Pay" total: pending, and the buyer's bank details are in
+    where.status = R.PENDING;
+    where.bankDetails = { [Op.ne]: null };
+  }
   if (query.recoverFromSeller === true) where.recoverFromSeller = true;
   if (query.from || query.to) {
     where.createdAt = { ...(query.from ? { [Op.gte]: query.from } : {}), ...(query.to ? { [Op.lte]: query.to } : {}) };

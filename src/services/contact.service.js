@@ -121,7 +121,9 @@ const options = () => ({ senderTypes: toList(CONTACT_SENDER_TYPES), subjects: to
 // Filters shared by the list and the CSV export
 function buildWhere(query = {}) {
   const where = {};
-  if (query.status) where.status = query.status;
+  // "open" = still awaiting a reply (new + read), the "Awaiting Reply" total
+  if (query.status === 'open') where.status = { [Op.in]: ['new', 'read'] };
+  else if (query.status) where.status = query.status;
   if (query.subject) where.subject = query.subject;
   if (query.senderType) where.senderType = query.senderType;
   if (query.search) {

@@ -18,11 +18,11 @@ const isActiveBody = (required) => {
   return chain.isBoolean({ strict: false }).withMessage('isActive must be true or false').toBoolean(true);
 };
 const isActiveQuery = query('isActive')
-  .optional({ values: 'falsy' })
-  .isIn(['true', 'false'])
+  .optional({ values: 'null' }) // not 'falsy': it would drop the value false
+  .isIn(['true', 'false', ''])
   .withMessage('isActive must be true or false')
   .bail()
-  .customSanitizer((v) => v === 'true');
+  .customSanitizer((v) => (v === '' ? undefined : v === 'true')); // "" = no filter
 const sortOrder = body('sortOrder').optional({ values: 'null' }).isInt({ min: 0, max: 9999 }).withMessage('sortOrder must be 0-9999').toInt();
 
 const atLeastOne = (fields) =>
