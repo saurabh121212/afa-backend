@@ -1,8 +1,9 @@
 // ADMIN: sellers' VAT registration, mounted at /api/v1/admin/vat-registrations. Admin JWT required.
 //
 //   GET  /admin/vat-registrations/stats              Pending / Approved / Rejected / Not registered
-//   GET  /admin/vat-registrations                    list (?status=pending|approved|rejected&userType=&search=&sort=oldest|newest&page=)
-//                                                    default: everyone who applied; shows the TIN to compare with the certificate
+//   GET  /admin/vat-registrations                    list (?status=pending|approved|rejected|none&userType=&search=&sort=oldest|newest&page=)
+//                                                    default: everyone who applied; none = sellers who never applied
+//                                                    shows the TIN to compare with the certificate
 //   POST /admin/vat-registrations/:userId/approve    pending  -> approved (certificate approved too)
 //   POST /admin/vat-registrations/:userId/reject     { reason } pending  -> rejected (certificate rejected too)
 //   POST /admin/vat-registrations/:userId/remove     { reason } approved -> rejected (e.g. ERS cancelled it)

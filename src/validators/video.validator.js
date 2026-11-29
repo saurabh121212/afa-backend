@@ -66,11 +66,11 @@ const atLeastOne = body().custom((value) => {
 // GET /admin/videos?isActive=&search=&page=&limit=
 const adminList = [
   query('isActive')
-    .optional({ values: 'falsy' })
-    .isIn(['true', 'false'])
+    .optional({ values: 'null' }) // not 'falsy': it would drop the value false
+    .isIn(['true', 'false', ''])
     .withMessage('isActive must be true or false')
     .bail()
-    .customSanitizer((v) => v === 'true'),
+    .customSanitizer((v) => (v === '' ? undefined : v === 'true')), // "" = no filter
   searchQuery,
   ...paging,
 ];

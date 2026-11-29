@@ -2,7 +2,7 @@
 // Refunds are paid manually by bank transfer for now.
 //
 //   GET  /admin/refunds/stats         pending (+ amount), ready to pay, needs bank details, overdue, failed, paid
-//   GET  /admin/refunds               list (?status=&source=&overdue=true&needsBankDetails=true&recoverFromSeller=true&from=&to=&search=&page=)
+//   GET  /admin/refunds               list (?status=&source=&overdue=true&needsBankDetails=true&readyToPay=true&recoverFromSeller=true&from=&to=&search=&page=)
 //   GET  /admin/refunds/export        same list as CSV (with bank details, for the bank upload)
 //   GET  /admin/refunds/:id           one refund (full bank details)
 //   POST /admin/refunds/:id/paid      form-data: bankReference, paidOn (YYYY-MM-DD), note?, file? (proof: JPG/PNG/PDF, 5MB)

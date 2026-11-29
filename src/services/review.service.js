@@ -487,13 +487,19 @@ async function stats() {
   };
 }
 
-// GET /admin/reviews   (?status=&rating=&reported=true&sellerId=&buyerId=&search=&from=&to=&sort=&page=)
+// GET /admin/reviews   (?status=&rating=&reported=true&toCheck=true&sellerId=&buyerId=&search=&from=&to=&sort=&page=)
 async function adminList(query = {}) {
   const pg = getPagination(query);
   const where = {};
   if (query.status) where.status = query.status;
   if (query.rating) where.rating = query.rating;
-  if (query.reported) where.openReports = { [Op.gt]: 0 };
+  if (query.reported) {
+    // Same rule as the "Reported" total: open reports, not hidden (unless a status is asked for)
+    where.openReports = { [Op.gt]: 0 };
+    if (!query.status) where.status = { [Op.ne]: S.HIDDEN };
+  }
+  // Same rule as the "To check" total: waiting for approval, or published with open reports
+  if (query.toCheck) where[Op.or] = [{ status: S.HELD }, { status: S.PUBLISHED, openReports: { [Op.gt]: 0 } }];
   if (query.sellerId) where.sellerId = query.sellerId;
   if (query.buyerId) where.buyerId = query.buyerId;
   if (query.search) where.comment = { [Op.like]: `%${query.search}%` };

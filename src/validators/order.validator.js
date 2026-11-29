@@ -164,6 +164,8 @@ const adminList = [
   oneOf(query('kind'), 'kind', KINDS),
   oneOf(query('paymentMethod'), 'paymentMethod', METHODS),
   query('sellerId').optional({ values: 'falsy' }).isInt({ min: 1 }).withMessage('sellerId must be a positive number').toInt(),
+  // Only orders with a late seller order (paid, not confirmed by the seller in time)
+  query('late').optional({ values: 'falsy' }).isIn(['true', 'false']).withMessage('late must be true or false').bail().customSanitizer((v) => v === 'true'),
   dateQuery('from', false),
   dateQuery('to', true),
   search,

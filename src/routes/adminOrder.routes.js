@@ -1,7 +1,7 @@
 // ADMIN Orders & Transactions, mounted at /api/v1/admin/orders. Admin JWT required.
 //
 //   GET  /admin/orders/stats     totals, paid value, late seller orders, payments to review
-//   GET  /admin/orders           list (?status=&paymentMethod=&sellerId=&from=&to=&search=&sort=&page=)
+//   GET  /admin/orders           list (?status=&paymentMethod=&sellerId=&late=true&from=&to=&search=&sort=&page=)
 //   GET  /admin/orders/export    same list as CSV
 //   GET  /admin/orders/:id       full details: buyer, seller orders, items, payments, timeline,
 //                                cancellation requests, claims, refunds

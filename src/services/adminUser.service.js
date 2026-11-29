@@ -120,6 +120,9 @@ async function list(query) {
   };
 }
 
+// A registration waiting longer than this is "urgent" on the KYC queue (same as the website's badge)
+const KYC_URGENT_AFTER_DAYS = 3;
+
 // GET /admin/users/stats
 async function stats() {
   const rows = await sequelize.query(
@@ -137,6 +140,21 @@ async function stats() {
     byStatus[r.status] = (byStatus[r.status] || 0) + n;
     byUserType[r.user_type] = (byUserType[r.user_type] || 0) + n;
   });
+  // KYC queue cards: waiting longer than KYC_URGENT_AFTER_DAYS, and decisions made today (Eswatini time)
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Mbabane' });
+  const startOfToday = new Date(`${today}T00:00:00+02:00`);
+  const urgentBefore = new Date(Date.now() - KYC_URGENT_AFTER_DAYS * 86400000);
+  const [kyc] = await sequelize.query(
+    `SELECT
+        SUM(status = :pending AND submitted_at IS NOT NULL AND submitted_at < :urgentBefore) AS urgent,
+        SUM(approved_at >= :startOfToday) AS approvedToday,
+        SUM(status = :rejected AND status_changed_at >= :startOfToday) AS rejectedToday
+       FROM users WHERE deleted_at IS NULL`,
+    {
+      type: sequelize.QueryTypes.SELECT,
+      replacements: { pending: S.PENDING_APPROVAL, rejected: S.REJECTED, urgentBefore, startOfToday },
+    }
+  );
   return {
     totalUsers: total,
     active: byStatus[S.APPROVED],
@@ -144,6 +162,12 @@ async function stats() {
     suspended: byStatus[S.SUSPENDED],
     byStatus,
     byUserType,
+    kyc: {
+      urgentAfterDays: KYC_URGENT_AFTER_DAYS,
+      urgent: Number(kyc.urgent || 0),
+      approvedToday: Number(kyc.approvedToday || 0),
+      rejectedToday: Number(kyc.rejectedToday || 0),
+    },
   };
 }
 

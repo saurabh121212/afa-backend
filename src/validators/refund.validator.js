@@ -209,6 +209,7 @@ const adminRefundList = [
   oneOf(query('source'), 'source', SOURCES),
   boolQuery('overdue'),
   boolQuery('needsBankDetails'),
+  boolQuery('readyToPay'),
   boolQuery('recoverFromSeller'),
   dateQuery('from', false),
   dateQuery('to', true),

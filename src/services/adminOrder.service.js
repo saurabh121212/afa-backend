@@ -29,6 +29,15 @@ async function buildWhere(query = {}) {
     const sos = await SellerOrder.findAll({ where: { sellerId: query.sellerId }, attributes: ['orderId'] });
     where.id = sos.map((s) => s.orderId).concat(0);
   }
+  if (query.late) {
+    // Same rule as the "Late Seller Orders" total: paid, and the seller's confirm-by time has passed
+    const late = await SellerOrder.findAll({
+      where: { status: SELLER_ORDER_STATUS.PAID, confirmBy: { [Op.lt]: new Date() } },
+      attributes: ['orderId'],
+    });
+    const lateIds = late.map((s) => s.orderId);
+    where.id = (where.id ? where.id.filter((id) => lateIds.includes(id)) : lateIds).concat(0);
+  }
   if (query.search) {
     const buyerIds = await directory.findUserIdsByName(query.search);
     const sellerOrders = await SellerOrder.findAll({ where: { sellerOrderNumber: { [Op.like]: `%${query.search}%` } }, attributes: ['orderId'] });
