@@ -141,6 +141,11 @@ const salesList = [
   // Phase 4: only orders with a cancellation request waiting / an open claim
   query('cancelRequest').optional({ values: 'falsy' }).isIn(['true', 'false']).withMessage('cancelRequest must be true or false').bail().customSanitizer((v) => v === 'true'),
   query('openClaim').optional({ values: 'falsy' }).isIn(['true', 'false']).withMessage('openClaim must be true or false').bail().customSanitizer((v) => v === 'true'),
+  // The Orders page cards: In Progress, Payout Held / Released, Refunded
+  query('active').optional({ values: 'falsy' }).isIn(['true', 'false']).withMessage('active must be true or false').bail().customSanitizer((v) => v === 'true'),
+  query('toDispatch').optional({ values: 'falsy' }).isIn(['true', 'false']).withMessage('toDispatch must be true or false').bail().customSanitizer((v) => v === 'true'),
+  query('payout').optional({ values: 'falsy' }).isIn(['held', 'released']).withMessage('payout must be held or released'),
+  query('refunded').optional({ values: 'falsy' }).isIn(['true', 'false']).withMessage('refunded must be true or false').bail().customSanitizer((v) => v === 'true'),
   dateQuery('from', false),
   dateQuery('to', true),
   search,

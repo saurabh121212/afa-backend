@@ -79,6 +79,16 @@ async function buildWhere(seller, query = {}) {
   if (query.status) where.status = query.status;
   if (query.cancelRequest === true) where.openCancelRequestId = { [Op.ne]: null };
   if (query.openClaim === true) where.claimStatus = 'active';
+  // The Orders page cards (same rules as GET /me/sales/stats):
+  //   active=true      "In Progress": paid and not yet completed / cancelled
+  //   payout=held|released   "Payout Held" / "Payout Released"
+  //   refunded=true    "Refunded": something was refunded on the order
+  if (query.active === true) {
+    where.status = [SO.PAID, SO.CONFIRMED, SO.IN_PROGRESS, SO.PACKED, SO.DISPATCHED, SO.READY_FOR_PICKUP, SO.DELIVERED, SO.COLLECTED];
+  }
+  if (query.toDispatch === true) where.status = [SO.CONFIRMED, SO.PACKED]; // the dashboard's "Orders to dispatch"
+  if (query.payout) where.payoutStatus = query.payout;
+  if (query.refunded === true) where.refundedAmount = { [Op.gt]: 0 };
   if (query.late === true) {
     where.status = SO.PAID;
     where.confirmBy = { [Op.lt]: new Date() };
