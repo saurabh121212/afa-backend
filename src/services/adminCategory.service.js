@@ -186,7 +186,12 @@ async function stats() {
   const forTab = (tab) => {
     const tabMains = mains.filter((m) => m.appliesTo === tab || m.appliesTo === 'both');
     const ids = new Set(tabMains.map((m) => m.id));
-    return { mainCategories: tabMains.length, subCategories: subs.filter((s) => ids.has(s.parentId)).length };
+    const tabSubs = subs.filter((s) => ids.has(s.parentId));
+    return {
+      mainCategories: tabMains.length,
+      subCategories: tabSubs.length,
+      vatApplicable: [...tabMains, ...tabSubs].filter((r) => isVatApplicable(r, mainById.get(r.parentId))).length,
+    };
   };
 
   return {
