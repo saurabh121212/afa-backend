@@ -1,7 +1,7 @@
 // ADMIN claims, mounted at /api/v1/admin/claims. Admin JWT required.
 //
 //   GET  /admin/claims/stats                  active, to decide (escalated), by status / reason, refunded total
-//   GET  /admin/claims                        list (?status=&active=true&reason=&sellerId=&buyerId=&from=&to=&search=&sort=&page=)
+//   GET  /admin/claims                        list (?status=&active=true&done=true&reason=&sellerId=&buyerId=&from=&to=&search=&sort=&page=)
 //   GET  /admin/claims/:id                    one claim with messages + photos
 //   POST /admin/claims/:id/decide             { decision: refund | no_refund, refundAmount?, returnRequired?, note }  (final)
 //   POST /admin/claims/:id/messages           form-data: message?, photos[]?

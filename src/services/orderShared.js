@@ -66,11 +66,28 @@ const HISTORY_LABELS = {
 const historyLabel = (status, fulfilment) =>
   fulfilment === 'service' && SELLER_ORDER_STATUS_LABELS[status] ? statusLabelFor({ fulfilment, status }) : HISTORY_LABELS[status] || status;
 
+// A seller order's step that only repeats the whole order's step (same status, written in the same
+// action, e.g. "Paid" when a payment is confirmed) is left out, so the timeline doesn't show it twice.
+const SAME_ACTION_MS = 60 * 1000;
+function withoutRepeats(entries) {
+  const orderSteps = new Map(); // status -> time of the order-level entry
+  return entries.filter((h) => {
+    const at = new Date(h.createdAt).getTime();
+    if (!h.sellerOrderId) {
+      orderSteps.set(h.toStatus, at);
+      return true;
+    }
+    const orderAt = orderSteps.get(h.toStatus);
+    return orderAt === undefined || Math.abs(at - orderAt) > SAME_ACTION_MS;
+  });
+}
+
 function timeline(history = [], sellerOrderId = null, fulfilment = null) {
-  return history
+  const sorted = history
     .filter((h) => !sellerOrderId || !h.sellerOrderId || h.sellerOrderId === sellerOrderId)
     .slice()
-    .sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt) || a.id - b.id)
+    .sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt) || a.id - b.id);
+  return withoutRepeats(sorted)
     .map((h) => ({
       status: h.toStatus,
       label: h.toStatus === 'placed' && fulfilment === 'service' ? 'Booking Placed' : historyLabel(h.toStatus, fulfilment),

@@ -5,11 +5,11 @@ const {
   GENDERS,
   LAND_OWNERSHIP_TYPES,
   FARMING_ACTIVITIES,
-  FARMING_SEASONS,
 } = require('../utils/constants');
 const {
   NAME_RULE,
   tinField,
+  farmingSeasonsField,
   normalizeEswatiniMobile,
   emailField,
   newPasswordField,
@@ -155,15 +155,7 @@ const farmInformation = [
     .withMessage('Typical production capacity must be a positive number (kg per year)')
     .toFloat(),
 
-  body('farmingSeasons')
-    .optional({ values: 'null' })
-    .isArray({ max: FARMING_SEASONS.length })
-    .withMessage('Farming season(s) must be a list'),
-  body('farmingSeasons.*')
-    .trim()
-    .toLowerCase()
-    .isIn(FARMING_SEASONS)
-    .withMessage(`Farming season must be one of: ${FARMING_SEASONS.join(', ')}`),
+  farmingSeasonsField(),
 ];
 
 module.exports = { register, farmInformation };

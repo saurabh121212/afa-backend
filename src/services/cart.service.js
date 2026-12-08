@@ -60,9 +60,30 @@ const canPickup = (l) => !sellerDelivers(l) || l.deliveryType === 'both';
 
 // Seller's delivery fee to a region, or null when they don't deliver there
 function deliveryFeeTo(l, regionId) {
-  if (!regionId || !sellerDelivers(l)) return null;
-  const row = (l.deliveryFees || []).find((d) => Number(d.regionId) === Number(regionId));
+  const row = deliveryRowTo(l, regionId);
   return row ? Number(row.fee) : null;
+}
+function deliveryRowTo(l, regionId) {
+  if (!regionId || !sellerDelivers(l)) return null;
+  return (l.deliveryFees || []).find((d) => Number(d.regionId) === Number(regionId)) || null;
+}
+
+// One item's delivery to a region: { amount, perUnit }, or null when the seller doesn't deliver
+// there. A per-unit fee is multiplied by the quantity (E10 / kg x 10 kg = E100); an older flat fee
+// is charged once per order.
+function itemDelivery(l, regionId, quantity) {
+  const row = deliveryRowTo(l, regionId);
+  if (!row) return null;
+  const perUnit = row.perUnit === true;
+  return { perUnit, amount: perUnit ? round2(Number(row.fee) * (quantity || 0)) : Number(row.fee) };
+}
+
+// A seller group's delivery fee: per-unit amounts are added up; flat (older) fees count once,
+// the highest of them, as before.
+function groupDeliveryFee(parts) {
+  const perUnit = parts.filter((p) => p.perUnit).reduce((s, p) => s + p.amount, 0);
+  const flat = parts.filter((p) => !p.perUnit).map((p) => p.amount);
+  return round2(perUnit + (flat.length ? Math.max(...flat) : 0));
 }
 
 // Quantity problems (used when adding / changing, and shown in the cart)
@@ -209,8 +230,10 @@ async function getCart(user, { addressId } = {}, { transaction } = {}) {
     const seller = live.length ? live[0].listing.seller : groupItems[0].listing && groupItems[0].listing.seller;
 
     const pickupPossible = live.length > 0 && live.every((i) => canPickup(i.listing));
-    const fees = live.map((i) => deliveryFeeTo(i.listing, regionId));
+    const fees = live.map((i) => itemDelivery(i.listing, regionId, i.out.quantity));
     const deliveryPossible = live.length > 0 && fees.every((f) => f !== null);
+    // What delivering the whole group costs (only meaningful when every item can be delivered)
+    const fullDeliveryFee = deliveryPossible ? groupDeliveryFee(fees) : null;
     const saved = choiceBySeller.get(sellerId);
     const fulfilment = saved || (deliveryPossible ? 'delivery' : 'pickup');
 
@@ -224,7 +247,7 @@ async function getCart(user, { addressId } = {}, { transaction } = {}) {
     const subtotal = round2(counted.reduce((s, i) => s + i.out.lineTotal, 0));
     const itemsVat = round2(counted.reduce((s, i) => s + i.out.vatAmount, 0));
     const deliverable = fees.filter((f) => f !== null);
-    const deliveryFee = fulfilment === 'delivery' && deliverable.length ? Math.max(...deliverable) : 0;
+    const deliveryFee = fulfilment === 'delivery' && deliverable.length ? groupDeliveryFee(deliverable) : 0;
     const deliveryVat =
       deliveryFee > 0 && vatOnDelivery && seller && seller.vatStatus === VAT_STATUS.APPROVED
         ? round2((deliveryFee * vatRate) / 100)
@@ -248,8 +271,8 @@ async function getCart(user, { addressId } = {}, { transaction } = {}) {
         pickup: { available: pickupPossible, fee: 0, feeLabel: 'Free' },
         delivery: {
           available: deliveryPossible,
-          fee: deliveryPossible ? Math.max(...fees) : null,
-          feeLabel: deliveryPossible ? (Math.max(...fees) === 0 ? 'Free delivery' : money(Math.max(...fees))) : null,
+          fee: fullDeliveryFee,
+          feeLabel: deliveryPossible ? (fullDeliveryFee === 0 ? 'Free delivery' : money(fullDeliveryFee)) : null,
           region: address ? address.region : null,
         },
       },
@@ -408,6 +431,8 @@ module.exports = {
   isVisible,
   canPickup,
   deliveryFeeTo,
+  itemDelivery,
+  groupDeliveryFee,
   round2,
   money,
   BLOCKING,

@@ -1,6 +1,6 @@
 // Rules shared by several validators.
 const { body } = require('express-validator');
-const { USER_TYPES } = require('../utils/constants');
+const { USER_TYPES, FARMING_SEASONS } = require('../utils/constants');
 
 // Which account (farmer, buyer, ...). Needed wherever a user is found by email,
 // because the same email can have one account per user type.
@@ -160,6 +160,29 @@ const requiredIdField = (field, label) =>
     .withMessage(`${label} is not valid`)
     .toInt();
 
+/**
+ * Farming season: ONE of summer, winter or all_year, sent as a one-item list (["summer"]).
+ * Forgiving on purpose so a farmer never sees an error for a valid pick: it also takes a plain
+ * string, the screen labels ("Summer", "Summer (Oct – Mar)", "All year round") and, from older
+ * app/website versions, several seasons (only the first is kept). Anything else is refused.
+ */
+const seasonOf = (raw) => {
+  const v = String(raw ?? '').trim().toLowerCase();
+  if (v.startsWith('summer')) return 'summer';
+  if (v.startsWith('winter')) return 'winter';
+  if (/^all[\s_-]*year/.test(v)) return 'all_year';
+  return v;
+};
+const farmingSeasonsField = (field = 'farmingSeasons') =>
+  body(field)
+    .optional({ values: 'null' })
+    .customSanitizer((value) => {
+      const list = (Array.isArray(value) ? value : [value]).filter((s) => s !== null && s !== undefined && String(s).trim() !== '');
+      return [...new Set(list.map(seasonOf))].slice(0, 1);
+    })
+    .custom((list) => list.every((s) => FARMING_SEASONS.includes(s)))
+    .withMessage('Choose one farming season: Summer, Winter or All year');
+
 module.exports = {
   accountTypeField,
   NAME_RULE,
@@ -172,6 +195,7 @@ module.exports = {
   mobileField,
   tinField,
   TIN_PATTERN,
+  farmingSeasonsField,
   emailField,
   newPasswordField,
   confirmPasswordField,

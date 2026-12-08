@@ -9,7 +9,6 @@ const {
   GENDERS,
   LAND_OWNERSHIP_TYPES,
   FARMING_ACTIVITIES,
-  FARMING_SEASONS,
   BUSINESS_TYPES,
   DESIGNATIONS,
   LICENSE_ISSUING_AUTHORITIES,
@@ -26,6 +25,7 @@ const {
   BUSINESS_NAME_RULE,
   normalizeEswatiniMobile,
   newPasswordField,
+  farmingSeasonsField,
 } = require('./common');
 const validate = require('../middlewares/validate');
 const ApiError = require('../utils/ApiError');
@@ -200,15 +200,7 @@ const farmer = [
     .isFloat({ min: 0, max: 1000000000 })
     .withMessage('Typical production capacity must be a positive number (kg per year)')
     .toFloat(),
-  body('farmingSeasons')
-    .optional({ values: 'null' })
-    .isArray({ max: FARMING_SEASONS.length })
-    .withMessage('Farming season(s) must be a list'),
-  body('farmingSeasons.*')
-    .trim()
-    .toLowerCase()
-    .isIn(FARMING_SEASONS)
-    .withMessage(`Farming season must be one of: ${FARMING_SEASONS.join(', ')}`),
+  farmingSeasonsField(),
 ];
 
 const buyer = [

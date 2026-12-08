@@ -3,7 +3,7 @@
 // Status changes the admin can make:
 //   approve      pending_approval            -> approved (warns about missing / unreviewed documents)
 //   reject       pending_approval            -> rejected (final)
-//   suspend      approved | pending_approval -> suspended
+//   suspend      approved -> suspended  (an account waiting for approval is approved or rejected instead)
 //   reactivate   suspended -> approved (or pending_approval if it was never approved)
 // Documents are managed separately: users can upload them any time, and the admin
 // approves / rejects each one (PATCH .../documents/:documentType/review).
@@ -42,7 +42,7 @@ const S = USER_STATUS;
 const ACTIONS = {
   approve: [S.PENDING_APPROVAL],
   reject: [S.PENDING_APPROVAL],
-  suspend: [S.APPROVED, S.PENDING_APPROVAL],
+  suspend: [S.APPROVED], // an account waiting for approval is approved or rejected, not suspended
   reactivate: [S.SUSPENDED],
 };
 const allowedActions = (status) => Object.keys(ACTIONS).filter((a) => ACTIONS[a].includes(status));
