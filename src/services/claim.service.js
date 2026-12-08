@@ -36,6 +36,7 @@ const {
   ACTIVE_CLAIM,
   RETURN_WINDOW_HOURS,
   CLAIM_PHOTOS,
+  REFUND_STATUS_LABELS,
   claimNumber,
 } = require('../config/refunds');
 
@@ -288,6 +289,16 @@ async function shapeClaims(rows, viewer, { full = false } = {}) {
   const soById = new Map(sos.map((s) => [s.id, s]));
   const name = (id) => (dirs.get(id) ? dirs.get(id).display_name : null);
 
+  // Admin, one claim: the claim's refund and the buyer's bank account, so AFA can pay the refund
+  const adminRefund = full && viewer.type === 'admin';
+  const [claimRefunds, savedAccounts] = adminRefund
+    ? await Promise.all([
+        models.Refund.findAll({ where: { claimId: ids } }),
+        models.RefundAccount.findAll({ where: { userId: [...new Set(rows.map((c) => c.buyerId))] }, order: [['id', 'DESC']] }),
+      ])
+    : [[], []];
+  const bankOf = (a) => (a ? { bankName: a.bankName, accountName: a.accountName, accountNumber: a.accountNumber, branchCode: a.branchCode || null } : null);
+
   return rows.map((c) => {
     const claimItems = items.filter((i) => i.claimId === c.id);
     const returnPossible = claimItems.length > 0 && claimItems.every((ci) => oiById.get(ci.orderItemId) && itemReturnable(oiById.get(ci.orderItemId)));
@@ -353,6 +364,23 @@ async function shapeClaims(rows, viewer, { full = false } = {}) {
       refundId: c.refundId,
       actions: actionsFor(c, viewer, returnPossible),
     };
+    if (adminRefund) {
+      const refund = claimRefunds.find((r) => r.claimId === c.id) || null;
+      const saved = savedAccounts.find((a) => a.userId === c.buyerId) || null;
+      out.refund = refund
+        ? {
+            id: refund.id,
+            refundNumber: refund.refundNumber,
+            status: refund.status,
+            statusLabel: REFUND_STATUS_LABELS[refund.status],
+            amountLabel: money(refund.amount),
+            bankReference: refund.bankReference || null,
+          }
+        : null;
+      // The account on the refund; before there is one (or if the buyer hasn't given one for it), the buyer's saved account
+      out.buyerBankDetails = (refund && refund.bankDetails) || bankOf(saved);
+      out.buyerBankDetailsSource = refund && refund.bankDetails ? 'refund' : saved ? 'saved' : null;
+    }
     if (full) {
       out.messages = messages
         .filter((m) => m.claimId === c.id)
@@ -388,6 +416,8 @@ async function list(viewer, query = {}) {
   const where = { ...ownerWhere(viewer) };
   if (query.status) where.status = query.status;
   if (query.active === true) where.status = { [Op.in]: ACTIVE_CLAIM };
+  // done=true: every finished claim (resolved with a refund, or closed without one)
+  if (query.done === true) where.status = { [Op.notIn]: ACTIVE_CLAIM };
   if (query.reason) where.reason = query.reason;
   if (viewer.type === 'admin' && query.sellerId) where.sellerId = query.sellerId;
   if (viewer.type === 'admin' && query.buyerId) where.buyerId = query.buyerId;
@@ -426,6 +456,7 @@ async function stats() {
   return {
     total: rows.length,
     active: rows.filter((c) => ACTIVE_CLAIM.includes(c.status)).length,
+    completed: rows.filter((c) => !ACTIVE_CLAIM.includes(c.status)).length,
     toDecide: byStatus.escalated,
     byStatus,
     byReason,

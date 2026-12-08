@@ -19,6 +19,9 @@
 // review by a seller whose VAT registration is approved (code VAT_REGISTRATION_REQUIRED).
 // Delivery: deliveryType pickup | delivery | both. When the SELLER delivers, they set a fee per
 // region (deliveryFees). A region not in the list = no delivery there. Pickup is always free.
+// The fee is PER UNIT of the listing (e.g. E10 per kg: 10 kg costs E100 to deliver); each saved
+// row is marked perUnit: true. Rows saved before that change have no mark and stay a flat fee
+// per order until the seller saves the listing again.
 const path = require('path');
 const fs = require('fs/promises');
 const { Op } = require('sequelize');
@@ -121,12 +124,18 @@ const sellerDelivers = (l) => (l.deliveryType === 'delivery' || l.deliveryType =
 
 function deliveryFeesShape(l) {
   if (!sellerDelivers(l)) return [];
-  return (l.deliveryFees || []).map((d) => ({
-    regionId: d.regionId,
-    regionName: d.regionName || null,
-    fee: Number(d.fee),
-    feeLabel: Number(d.fee) === 0 ? 'Free delivery' : money(d.fee),
-  }));
+  const unit = PRODUCT_UNITS[l.priceUnit] || l.priceUnit || null;
+  return (l.deliveryFees || []).map((d) => {
+    const perUnit = d.perUnit === true;
+    const fee = Number(d.fee);
+    return {
+      regionId: d.regionId,
+      regionName: d.regionName || null,
+      fee,
+      perUnit, // true: fee x quantity ordered; false: one flat fee per order (older listings)
+      feeLabel: fee === 0 ? 'Free delivery' : perUnit && unit ? `${money(fee)} / ${unit}` : money(fee),
+    };
+  });
 }
 
 function priceLabel(listing) {
@@ -355,7 +364,7 @@ async function cleanDeliveryFees(fees) {
   const regions = await Location.findAll({ where: { id: ids }, attributes: ['id', 'name'] });
   const nameOf = new Map(regions.map((r) => [r.id, r.name]));
   return fees
-    .map((f) => ({ regionId: f.regionId, regionName: nameOf.get(f.regionId) || null, fee: Math.round(Number(f.fee) * 100) / 100 }))
+    .map((f) => ({ regionId: f.regionId, regionName: nameOf.get(f.regionId) || null, fee: Math.round(Number(f.fee) * 100) / 100, perUnit: true }))
     .sort((a, b) => a.regionId - b.regionId);
 }
 

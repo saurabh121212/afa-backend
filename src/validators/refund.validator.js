@@ -155,6 +155,7 @@ const claimNote = [claimId, note];
 const claimList = [
   oneOf(query('status'), 'status', CLAIM_STATUSES),
   boolQuery('active'),
+  boolQuery('done'),
   oneOf(query('reason'), 'reason', REASONS),
   search,
   sort,
