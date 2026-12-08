@@ -24,7 +24,11 @@ const notifications = require('./notification.service');
 
 // In-app notification + push for each account email
 const ACCOUNT_NOTICES = {
-  sendAccountApprovedEmail: () => ({ type: 'account.approved', title: 'Your AFA account is approved', body: 'Welcome to AFA! You can now use every feature of your account.' }),
+  sendAccountApprovedEmail: ({ note }) => ({
+    type: 'account.approved',
+    title: 'Your AFA account is approved',
+    body: `Welcome to AFA! You can now use every feature of your account.${note ? ` Note from AFA: ${note}` : ''}`,
+  }),
   sendAccountRejectedEmail: ({ reason }) => ({ type: 'account.rejected', title: 'Your registration was not approved', body: reason || 'Please contact the AFA team for details.' }),
   sendAccountSuspendedEmail: ({ reason }) => ({ type: 'account.suspended', title: 'Your AFA account is suspended', body: reason || 'Please contact the AFA team.' }),
   sendAccountReactivatedEmail: () => ({ type: 'account.reactivated', title: 'Your AFA account is active again', body: 'You can use your account again.' }),
@@ -330,8 +334,9 @@ const statusResult = (user, extra = {}) => ({
   ...extra,
 });
 
-// POST /admin/users/:id/approve  -> approves even with missing documents, but warns
-async function approve(id, adminId) {
+// POST /admin/users/:id/approve  { note? } -> approves even with missing documents, but warns.
+// The admin's note (if any) is shown to the user in the approval email and notification.
+async function approve(id, { note } = {}, adminId) {
   const user = await changeStatus(id, 'approve', adminId, (u, now) => ({
     status: S.APPROVED,
     approvedAt: now,
@@ -351,7 +356,7 @@ async function approve(id, adminId) {
     warnings.push({ type: 'DOCUMENTS_NOT_APPROVED', message: `Documents not approved: ${notApproved.join(', ')}`, documents: notApproved });
   }
 
-  notify(user, emailService.sendAccountApprovedEmail);
+  notify(user, emailService.sendAccountApprovedEmail, { note: note || null });
   return statusResult(user, { warnings });
 }
 

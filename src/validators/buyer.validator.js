@@ -38,7 +38,7 @@ const buyerInformation = [
 
   emailField('email'),
   mobileField('mobile'),
-  tinField('idNumberTin', 'ID Number / Business TIN'),
+  tinField('idNumberTin'),
 
   body('deliveryAddress')
     .trim()

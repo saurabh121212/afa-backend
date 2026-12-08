@@ -54,7 +54,7 @@ const reviewDocument = asyncHandler(async (req, res) => {
 
 // POST /admin/users/:id/approve
 const approve = asyncHandler(async (req, res) => {
-  const data = await service.approve(req.validated.id, adminId(req));
+  const data = await service.approve(req.validated.id, req.validated, adminId(req));
   res.json({
     success: true,
     message: data.warnings.length

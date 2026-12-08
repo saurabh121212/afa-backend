@@ -9,6 +9,7 @@ const {
 } = require('../utils/constants');
 const {
   NAME_RULE,
+  tinField,
   normalizeEswatiniMobile,
   emailField,
   newPasswordField,
@@ -31,17 +32,7 @@ const nameField = (field, label, { required }) => {
 
 // ---------- Step 1: Personal Information (ALL mandatory except middle name) ----------
 const register = [
-  body('farmerIdTin')
-    .trim()
-    .notEmpty()
-    .withMessage('Farmer ID / TIN is required')
-    .bail()
-    .isLength({ min: 3, max: 50 })
-    .withMessage('Farmer ID / TIN must be 3-50 characters')
-    .bail()
-    .matches(/^[A-Za-z0-9/-]+$/)
-    .withMessage('Farmer ID / TIN can only contain letters, numbers, "-" and "/"')
-    .customSanitizer((v) => v.toUpperCase()),
+  tinField('farmerIdTin'),
 
   nameField('firstName', 'First name', { required: true }),
   nameField('middleName', 'Middle name', { required: false }),

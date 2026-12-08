@@ -25,9 +25,9 @@ function uniqueField(path = '') {
 const FIELD_LABELS = {
   email: 'email address',
   mobile: 'mobile number',
-  farmerIdTin: 'Farmer ID / TIN',
-  idNumberTin: 'ID Number / Business TIN',
-  registrationNumberTin: 'Business Registration Number / TIN',
+  farmerIdTin: 'TIN',
+  idNumberTin: 'TIN',
+  registrationNumberTin: 'TIN',
 };
 
 // Turn any error into { status, body }.

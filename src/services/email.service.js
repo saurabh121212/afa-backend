@@ -97,21 +97,25 @@ async function sendRegistrationSubmittedEmail({ to, name, userType }) {
 const typeLabel = (userType) => (USER_TYPE_LABELS[userType] ? ` (${USER_TYPE_LABELS[userType]})` : '');
 const reasonBlock = (title, text) =>
   text
-    ? `<div style="background:#F7F9F7; border-left:4px solid #1B5E20; padding:12px 16px; margin:12px 0;">
+    ? `<div style="background:#F7F9F7; color:#1F2937; border-left:4px solid #1B5E20; padding:12px 16px; margin:12px 0;">
          <strong>${title}</strong><br>${escapeHtml(text).replace(/\n/g, '<br>')}
        </div>`
     : '';
 
-async function sendAccountApprovedEmail({ to, name, userType }) {
+async function sendAccountApprovedEmail({ to, name, userType, note }) {
   const subject = `Your AFA account is approved${typeLabel(userType)}`;
   const html = layout(
     'Account approved',
     `<p>Hello ${escapeHtml(name || '')},</p>
      ${accountLine(userType)}
      <p>Good news! Your AFA account has been approved by the AFA admin.</p>
+     ${reasonBlock('Note from the AFA team', note)}
      <p>You can now log in and use all features of the marketplace.</p>`
   );
-  return send({ to, subject, html, text: 'Your AFA account has been approved. You can now log in.' });
+  const text = `Your AFA account has been approved. You can now log in.${note ? `
+
+Note from the AFA team: ${note}` : ''}`;
+  return send({ to, subject, html, text });
 }
 
 async function sendAccountRejectedEmail({ to, name, userType, reason }) {

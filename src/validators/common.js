@@ -89,19 +89,17 @@ const mobileField = (field = 'mobile') =>
     .matches(/^\+268[0-9]{8}$/)
     .withMessage('Enter a valid Eswatini mobile number, e.g. +268 7612 3456');
 
-// ID number / TIN: letters, numbers, "-" and "/", saved in UPPER CASE
-const tinField = (field, label) =>
+// TIN (Tax Identification Number): exactly 9 digits. Checked at registration only (it can't be
+// changed later), so accounts registered before this rule keep their old value and can still log in.
+const TIN_PATTERN = /^\d{9}$/;
+const tinField = (field, label = 'TIN') =>
   body(field)
     .trim()
     .notEmpty()
     .withMessage(`${label} is required`)
     .bail()
-    .isLength({ min: 3, max: 50 })
-    .withMessage(`${label} must be 3-50 characters`)
-    .bail()
-    .matches(/^[A-Za-z0-9/-]+$/)
-    .withMessage(`${label} can only contain letters, numbers, "-" and "/"`)
-    .customSanitizer((v) => v.toUpperCase());
+    .matches(TIN_PATTERN)
+    .withMessage(`${label} must be exactly 9 digits`);
 
 const emailField = (field = 'email') =>
   body(field)
@@ -173,6 +171,7 @@ module.exports = {
   normalizeEswatiniMobile,
   mobileField,
   tinField,
+  TIN_PATTERN,
   emailField,
   newPasswordField,
   confirmPasswordField,

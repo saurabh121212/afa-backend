@@ -142,9 +142,9 @@ const SETTINGS = {
     group: 'company',
     type: 'text',
     default: '',
-    maxLength: 30,
-    pattern: '^[0-9A-Za-z/-]{3,30}$',
-    patternMessage: 'TIN must be 3-30 letters, digits, / or -',
+    maxLength: 9,
+    pattern: '^[0-9]{9}$',
+    patternMessage: 'TIN must be exactly 9 digits',
   },
   afa_company_phone: {
     label: 'Phone',
