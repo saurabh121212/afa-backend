@@ -22,6 +22,7 @@ router.use(require('./cms.routes')); // public CMS: GET /banners, GET /faqs, POS
 router.use('/contact', require('./contact.routes')); // public Contact Us form
 router.use('/blogs', require('./blog.routes')); // public blog: published posts only
 router.use('/videos', require('./video.routes')); // public Video Gallery: active videos only
+router.use('/resources', require('./resource.routes')); // public CMS Resources: active PDFs only
 router.use('/weather', require('./weather.routes')); // public weather per inkhundla (OpenWeather, stored by the weather job)
 router.use('/payments', require('./payment.routes')); // payment gateway callbacks (public)
 
@@ -63,8 +64,9 @@ router.use('/admin/categories', require('./adminCategory.routes'));
 router.use('/admin/listings', require('./adminListing.routes'));
 router.use('/admin/banners', require('./adminBanner.routes')); // CMS banners
 router.use('/admin/faqs', require('./adminFaq.routes')); // CMS FAQs + FAQ categories
-router.use('/admin/blogs', require('./adminBlog.routes')); // CMS Blog & Resources
+router.use('/admin/blogs', require('./adminBlog.routes')); // CMS Blog
 router.use('/admin/videos', require('./adminVideo.routes')); // CMS Video Gallery
+router.use('/admin/resources', require('./adminResource.routes')); // CMS Resources (PDF documents)
 router.use('/admin/contact-messages', require('./adminContact.routes')); // Contact Us inbox
 router.use('/admin/vat-registrations', require('./adminVat.routes')); // sellers' VAT registration review
 router.use('/admin/orders', require('./adminOrder.routes')); // Orders & Transactions (+ cancellation requests)

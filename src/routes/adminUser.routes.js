@@ -6,7 +6,7 @@
 //   GET    /admin/users/:id                                         details + documents + notes
 //   GET    /admin/users/:id/documents/:documentType/file            open a KYC file
 //   PATCH  /admin/users/:id/documents/:documentType/review          approve / reject one document
-//   POST   /admin/users/:id/approve                                 approve account (warns about documents)
+//   POST   /admin/users/:id/approve                                 approve account { note? } (warns about documents; the note goes in the email)
 //   POST   /admin/users/:id/reject                                  reject (final)
 //   POST   /admin/users/:id/suspend                                 suspend
 //   POST   /admin/users/:id/reactivate                              undo suspension
@@ -30,7 +30,7 @@ router.get('/:id', rules.byId, validate, controller.getDetails);
 router.get('/:id/documents/:documentType/file', rules.documentFile, validate, controller.viewDocument);
 router.patch('/:id/documents/:documentType/review', rules.reviewDocument, validate, controller.reviewDocument);
 
-router.post('/:id/approve', rules.byId, validate, controller.approve);
+router.post('/:id/approve', rules.approve, validate, controller.approve);
 router.post('/:id/reject', rules.reject, validate, controller.reject);
 router.post('/:id/suspend', rules.suspend, validate, controller.suspend);
 router.post('/:id/reactivate', rules.byId, validate, controller.reactivate);

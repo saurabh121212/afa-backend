@@ -4,6 +4,7 @@
 //
 //   const uploadBannerImage = uploadPublicImage({ folder: 'banners', prefix: 'banner', formats: ['jpg','png'], maxSizeMB: 5 });
 //   router.post('/:id/image', rules.byId, validate, uploadBannerImage, controller.setImage);
+// `noun` is the word used in the error messages ('image' by default; e.g. 'PDF' for CMS resources).
 const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
@@ -14,7 +15,7 @@ const { FILE_KINDS, kindForMimeType, formatLabels } = require('../utils/fileType
 
 const MB = 1024 * 1024;
 
-function uploadPublicImage({ folder, prefix, formats, maxSizeMB }) {
+function uploadPublicImage({ folder, prefix, formats, maxSizeMB, noun = 'image' }) {
   const storage = multer.diskStorage({
     destination: (req, file, cb) => {
       const dir = path.resolve(config.upload.dir, 'public', folder);
@@ -32,7 +33,7 @@ function uploadPublicImage({ folder, prefix, formats, maxSizeMB }) {
     limits: { fileSize: maxSizeMB * MB, files: 1, fields: 5 },
     fileFilter: (req, file, cb) => {
       if (!kindForMimeType(file.mimetype, formats)) {
-        return cb(new ApiError(415, `Only ${formatLabels(formats)} images are allowed`, { code: 'INVALID_FILE_TYPE' }));
+        return cb(new ApiError(415, `Only ${formatLabels(formats)} ${noun === 'image' ? 'images' : 'files'} are allowed`, { code: 'INVALID_FILE_TYPE' }));
       }
       cb(null, true);
     },
@@ -42,14 +43,14 @@ function uploadPublicImage({ folder, prefix, formats, maxSizeMB }) {
     upload(req, res, (err) => {
       if (!err) {
         if (!req.file) {
-          return next(new ApiError(400, 'Please choose an image (form-data field name: "file")', { code: 'FILE_REQUIRED' }));
+          return next(new ApiError(400, `Please choose ${noun === 'image' ? 'an image' : `a ${noun}`} (form-data field name: "file")`, { code: 'FILE_REQUIRED' }));
         }
         return next();
       }
       if (err instanceof ApiError) return next(err);
       if (err instanceof multer.MulterError) {
         if (err.code === 'LIMIT_FILE_SIZE') {
-          return next(new ApiError(413, `Image is too large. Maximum size is ${maxSizeMB}MB`, { code: 'FILE_TOO_LARGE' }));
+          return next(new ApiError(413, `${noun === 'image' ? 'Image' : 'File'} is too large. Maximum size is ${maxSizeMB}MB`, { code: 'FILE_TOO_LARGE' }));
         }
         return next(new ApiError(400, 'Send exactly one file in the form-data field named "file"', { code: 'INVALID_FILE_FIELD' }));
       }

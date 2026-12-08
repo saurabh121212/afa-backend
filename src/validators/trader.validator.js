@@ -27,7 +27,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 // Fields shared by "register" and "edit Step 1" (everything except the password)
 const businessInformation = [
   businessNameField('businessName', 'Business name'),
-  tinField('registrationNumberTin', 'Business Registration Number / TIN'),
+  tinField('registrationNumberTin'),
   requiredChoiceField('businessType', 'Business type', BUSINESS_TYPES),
   requiredChoiceField('businessCategory', 'Business category', TRADER_BUSINESS_CATEGORIES),
   personNameField('contactFirstName', 'Contact person first name'),

@@ -44,7 +44,7 @@ const MAIN_LOCATION = ['regionId', 'inkhundlaId', 'umphakatsiId'];
 //   coverage   -> "regions served" link table (logistics, FI)
 const PROFILE_RULES = {
   farmer: {
-    locked: { email: 'Email address', farmerIdTin: 'Farmer ID / TIN' },
+    locked: { email: 'Email address', farmerIdTin: 'TIN' },
     fields: [
       'firstName', 'middleName', 'lastName', 'gender', 'dateOfBirth', 'residentAddress', ...MAIN_LOCATION,
       'farmName', 'farmAddress', 'farmRegionId', 'farmInkhundlaId', 'farmUmphakatsiId', 'farmSizeHa',
@@ -59,7 +59,7 @@ const PROFILE_RULES = {
   buyer: {
     locked: {
       email: 'Email address',
-      idNumberTin: 'ID Number / Business TIN',
+      idNumberTin: 'TIN',
       buyerType: 'Buyer type (Individual / Business)',
     },
     fields: ['name', 'deliveryAddress', ...MAIN_LOCATION, 'orderPriceAlerts'],
@@ -67,7 +67,7 @@ const PROFILE_RULES = {
     locations: [MAIN_LOCATION],
   },
   trader: {
-    locked: { email: 'Email address', registrationNumberTin: 'Business Registration Number / TIN' },
+    locked: { email: 'Email address', registrationNumberTin: 'TIN' },
     fields: [
       'businessName', 'businessType', 'businessCategory', 'contactFirstName', 'contactLastName', 'designation',
       'businessAddress', ...MAIN_LOCATION, 'tradingLicenseNumber', 'licenseIssuingAuthority', 'licenseExpiryDate',
@@ -80,7 +80,7 @@ const PROFILE_RULES = {
     locations: [MAIN_LOCATION],
   },
   logistics: {
-    locked: { email: 'Email address', registrationNumberTin: 'Business Registration Number / TIN' },
+    locked: { email: 'Email address', registrationNumberTin: 'TIN' },
     fields: [
       'businessName', 'businessType', 'serviceType', 'contactFirstName', 'contactLastName', 'designation',
       'businessAddress', ...MAIN_LOCATION,
@@ -90,7 +90,7 @@ const PROFILE_RULES = {
     coverage: { model: 'LogisticsCoverageRegion', foreignKey: 'logisticsProfileId' },
   },
   financial_institution: {
-    locked: { email: 'Email address', registrationNumberTin: 'Institution Registration Number / TIN' },
+    locked: { email: 'Email address', registrationNumberTin: 'TIN' },
     fields: [
       'institutionName', 'institutionType', 'productType', 'contactFirstName', 'contactLastName', 'designation',
       'institutionAddress', ...MAIN_LOCATION, 'regulatoryBody', 'regulatoryBodyOther', 'regulatoryLicenseNumber',

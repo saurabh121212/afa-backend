@@ -19,8 +19,10 @@ const BANNER_STATUSES = ['active', 'scheduled', 'expired', 'inactive'];
 
 // Banner image: public file, saved in uploads/public/banners/
 const BANNER_IMAGE = { folder: 'banners', prefix: 'banner', formats: ['jpg', 'png'], maxSizeMB: 5 };
+// CMS Resources (downloadable documents on the website): one PDF each
+const RESOURCE_FILE = { folder: 'resources', prefix: 'resource', formats: ['pdf'], maxSizeMB: 20, noun: 'PDF' };
 
 // Eswatini time (UTC+2): a date without a time means the whole day there
 const BUSINESS_TZ = '+02:00';
 
-module.exports = { BANNER_PLACEMENTS, BANNER_STATUSES, BANNER_IMAGE, BUSINESS_TZ };
+module.exports = { BANNER_PLACEMENTS, BANNER_STATUSES, BANNER_IMAGE, RESOURCE_FILE, BUSINESS_TZ };

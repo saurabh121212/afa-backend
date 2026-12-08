@@ -19,7 +19,7 @@ const {
 // Fields shared by "register" and "edit Step 1" (everything except the password)
 const businessInformation = [
   businessNameField('businessName', 'Business name'),
-  tinField('registrationNumberTin', 'Business Registration Number / TIN'),
+  tinField('registrationNumberTin'),
   requiredChoiceField('businessType', 'Business type', BUSINESS_TYPES),
   requiredChoiceField('serviceType', 'Service type', LOGISTICS_SERVICE_TYPES),
   personNameField('contactFirstName', 'Contact person first name'),

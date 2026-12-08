@@ -91,6 +91,18 @@ const reviewDocument = [
   body('reason').optional({ values: 'falsy' }).trim(),
 ];
 
+// POST /admin/users/:id/approve   { note? }  (the note is included in the approval email)
+const approve = [
+  idParam,
+  body('note')
+    .optional({ values: 'falsy' })
+    .isString()
+    .withMessage('Note must be text')
+    .bail()
+    .trim()
+    .isLength({ max: 1000 })
+    .withMessage('Note can be at most 1000 characters'),
+];
 const reject = [idParam, textField('reason', 'Reason')];
 const suspend = [idParam, textField('reason', 'Reason')];
 const addNote = [idParam, textField('note', 'Note', 1)];
@@ -136,4 +148,4 @@ const kycDocuments = [
   ...paging,
 ];
 
-module.exports = { list, byId, documentFile, reviewDocument, reject, suspend, addNote, kycQueue, kycDocuments };
+module.exports = { list, byId, documentFile, reviewDocument, approve, reject, suspend, addNote, kycQueue, kycDocuments };
