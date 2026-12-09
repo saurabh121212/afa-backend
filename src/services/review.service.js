@@ -171,10 +171,10 @@ async function loadOrderForBuyer(user, sellerOrderId, transaction) {
 }
 
 function reviewBlocker(so) {
-  if (so.status !== SELLER_ORDER_STATUS.COMPLETED) return 'You can review an order once it is completed';
-  if (!so.completedAt || Date.now() - new Date(so.completedAt).getTime() > RULES.windowDays * DAY) {
-    return `Reviews can be written up to ${RULES.windowDays} days after the order is completed`;
+  if (!R.REVIEWABLE_STATUSES.includes(so.status)) {
+    return so.fulfilment === 'service' ? 'You can review a booking once the service is done' : 'You can review an order once you have received it';
   }
+  if (!R.isReviewable(so)) return `Reviews can be written up to ${RULES.windowDays} days after you receive the order`;
   return null;
 }
 
@@ -205,17 +205,22 @@ function tellAdmins(r, why) {
 
 // ======================= BUYER =======================
 
-// GET /me/reviews/pending   completed orders not reviewed yet ("To Review")
+// GET /me/reviews/pending   received orders not reviewed yet ("To Review"): delivered / collected /
+// service done / completed, up to 30 days after receiving them
 async function pending(user, query = {}) {
   const pg = getPagination(query);
   const orders = await Order.findAll({ where: { userId: user.id }, attributes: ['id', 'orderNumber', 'kind'] });
   if (!orders.length) return { items: [], pagination: paginationMeta(pg, 0) };
   const since = new Date(Date.now() - RULES.windowDays * DAY);
   const sos = await SellerOrder.findAll({
-    where: { orderId: orders.map((o) => o.id), status: SELLER_ORDER_STATUS.COMPLETED, completedAt: { [Op.gte]: since } },
-    attributes: ['id', 'orderId', 'sellerId', 'sellerOrderNumber', 'fulfilment', 'completedAt'],
-    order: [['completedAt', 'DESC']],
+    where: {
+      orderId: orders.map((o) => o.id),
+      status: R.REVIEWABLE_STATUSES,
+      [Op.or]: [{ deliveredAt: { [Op.gte]: since } }, { deliveredAt: null, completedAt: { [Op.gte]: since } }],
+    },
+    attributes: ['id', 'orderId', 'sellerId', 'sellerOrderNumber', 'fulfilment', 'status', 'deliveredAt', 'completedAt'],
   });
+  sos.sort((a, b) => new Date(R.receivedAt(b)) - new Date(R.receivedAt(a)));
   const done = sos.length ? await Review.findAll({ where: { sellerOrderId: sos.map((s) => s.id) }, attributes: ['sellerOrderId'], paranoid: false }) : [];
   const reviewed = new Set(done.map((d) => d.sellerOrderId));
   const open = sos.filter((s) => !reviewed.has(s.id));
@@ -232,8 +237,10 @@ async function pending(user, query = {}) {
       isBooking: s.fulfilment === 'service',
       seller: sellerSummary(s.sellerId, dirs.get(s.sellerId)),
       items: items.filter((i) => i.sellerOrderId === s.id).map((i) => ({ listingId: i.listingId, name: i.name, photoUrl: i.photoUrl || null })),
-      completedAt: s.completedAt,
-      reviewBy: new Date(new Date(s.completedAt).getTime() + RULES.windowDays * DAY),
+      receivedAt: R.receivedAt(s),
+      // Older apps show this date: when it was received (the order may not be completed yet)
+      completedAt: R.receivedAt(s),
+      reviewBy: R.reviewOpenUntil(s),
     })),
     pagination: paginationMeta(pg, open.length),
   };
@@ -609,11 +616,11 @@ async function dismissReports(admin, id) {
 }
 
 // ---------- for other modules ----------
-// Buyer: "rate your order" after it completes (never throws)
+// Buyer: "rate your order" once they received it - delivered / collected / service done (never throws)
 async function requestReview(sellerOrderId) {
   try {
     const so = await SellerOrder.findOne({ where: { id: sellerOrderId }, attributes: ['id', 'orderId', 'sellerOrderNumber', 'fulfilment', 'status'] });
-    if (!so || so.status !== SELLER_ORDER_STATUS.COMPLETED) return;
+    if (!so || !R.REVIEWABLE_STATUSES.includes(so.status)) return;
     const order = await Order.findOne({ where: { id: so.orderId }, attributes: ['id', 'userId'] });
     if (!order) return;
     notifications.toUser(order.userId, {

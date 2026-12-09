@@ -59,15 +59,12 @@ const addressAndLicense = [
   optionalIdField('inkhundlaId', 'Inkhundla'),
   optionalIdField('umphakatsiId', 'Umphakatsi'),
 
+  // Exactly 9 digits (client's rule); one trader per number (checked in trader.service)
   body('tradingLicenseNumber')
     .optional({ values: 'falsy' })
     .trim()
-    .isLength({ min: 3, max: 50 })
-    .withMessage('Trading license number must be 3-50 characters')
-    .bail()
-    .matches(/^[A-Za-z0-9/-]+$/)
-    .withMessage('Trading license number can only contain letters, numbers, "-" and "/"')
-    .customSanitizer((v) => v.toUpperCase()),
+    .matches(/^\d{9}$/)
+    .withMessage('Trading license number must be exactly 9 digits'),
 
   optionalChoiceField('licenseIssuingAuthority', 'License issuing authority', LICENSE_ISSUING_AUTHORITIES),
 

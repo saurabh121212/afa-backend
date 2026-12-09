@@ -167,8 +167,21 @@ async function syncFlag(userId, verified, { transaction } = {}) {
   if (!verified && u.kycVerifiedAt) await u.update({ kycVerifiedAt: null }, { transaction });
 }
 
+// Right after a change that can decide it (document reviewed / uploaded / removed, account status):
+// the admin page and the badges show it at once, for every account type (buyers have no credit
+// score to do it). Never throws: a failure here must not fail the admin's action.
+async function refreshFlag(userId) {
+  try {
+    const c = await check(userId);
+    if (c) await syncFlag(userId, c.isVerified);
+  } catch (err) {
+    console.error(`[verification] badge refresh failed for user ${userId}:`, err.message);
+  }
+}
+
 module.exports = {
   BADGES,
+  refreshFlag,
   kycDocumentsFor,
   isVerifiedFrom,
   check,

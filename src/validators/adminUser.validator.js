@@ -140,6 +140,13 @@ const kycDocuments = [
     .trim()
     .matches(/^[a-z_]{2,50}$/)
     .withMessage('documentType is not valid'),
+  // true: only documents uploaded after registration (approved / suspended accounts, not VAT)
+  query('afterRegistration')
+    .optional({ values: 'falsy' })
+    .isIn(['true', 'false'])
+    .withMessage('afterRegistration must be true or false')
+    .bail()
+    .customSanitizer((v) => v === 'true'),
   query('sort')
     .optional({ values: 'falsy' })
     .trim()

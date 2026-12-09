@@ -15,6 +15,7 @@ const { displayId } = require('../utils/displayId');
 const { USER_STATUS, USER_STATUS_LABELS, USER_TYPE_LABELS, USER_TYPES } = require('../utils/constants');
 const { getDocumentTypes, getDocumentType, isAvailableFor, countsForKyc, hasExpiry, VAT_CERTIFICATE_TYPE } = require('../config/documentTypes');
 const creditScore = require('./creditScore.service');
+const verification = require('./verification.service');
 const vatService = require('./vat.service');
 const adminVatService = require('./adminVat.service');
 const directory = require('./userDirectory');
@@ -286,6 +287,7 @@ async function reviewDocument(id, documentType, { status, reason, expiresAt }, a
     if (expiry < today) throw invalid('This document has expired: reject it and ask the user for the new one');
   }
   await doc.update(changes);
+  await verification.refreshFlag(Number(id)); // "KYC Verified" at once (the credit score follows a few seconds later)
   creditScore.refreshSoon(Number(id), 'document_review');
 
   // The VAT certificate also decides the seller's VAT status (see adminVat.service)
@@ -311,6 +313,7 @@ async function changeStatus(id, action, adminId, apply) {
   const now = new Date();
   const changes = apply(user, now);
   await user.update({ ...changes, statusChangedAt: now, statusChangedBy: adminId });
+  await verification.refreshFlag(user.id);
   creditScore.refreshSoon(user.id, 'account_status'); // KYC part needs an approved account
   return user;
 }

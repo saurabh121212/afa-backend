@@ -128,8 +128,15 @@ async function onCertificateReviewed(userId, { status, reason }, adminId) {
     if (!user || !VAT_SELLER_TYPES.includes(user.userType)) return { change: null };
     const now = new Date();
 
-    if (status === 'approved' && user.vatStatus === VAT_STATUS.PENDING) {
-      const c = await vatService.changeStatus(user, VAT_STATUS.APPROVED, { vatStatusReason: null, ...reviewValues(adminId, now) }, { transaction });
+    // An approved certificate makes the seller VAT-registered. NONE too: certificates uploaded before an
+    // upload counted as the VAT claim never set "pending", so approving them did nothing.
+    if (status === 'approved' && [VAT_STATUS.PENDING, VAT_STATUS.NONE].includes(user.vatStatus)) {
+      const c = await vatService.changeStatus(
+        user,
+        VAT_STATUS.APPROVED,
+        { vatStatusReason: null, vatRequestedAt: user.vatRequestedAt || now, ...reviewValues(adminId, now) },
+        { transaction }
+      );
       return { change: c };
     }
     if (status === 'rejected' && [VAT_STATUS.PENDING, VAT_STATUS.APPROVED].includes(user.vatStatus)) {

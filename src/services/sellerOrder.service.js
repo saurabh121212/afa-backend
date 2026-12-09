@@ -239,6 +239,7 @@ async function setStatus(seller, id, { status, note }) {
     await applyStatus(so, status, { type: 'seller', id: seller.id }, { note }, transaction);
   });
   orderNotify.sellerOrderStatusChanged(id);
+  if (status === SO.DELIVERED || status === SO.COLLECTED) reviews.requestReview(id); // "How was your order?" (never throws)
   return getOne(seller, id);
 }
 
@@ -285,10 +286,7 @@ async function completeDue({ limit = 100 } = {}) {
       await applyStatus(so, SO.COMPLETED, { type: 'system' }, { note: 'Claim window ended' }, transaction);
       return true;
     });
-    if (done) {
-      completed += 1;
-      reviews.requestReview(id); // "How was your order?" (never throws)
-    }
+    if (done) completed += 1; // the review request went out when it was delivered / collected
   }
   return completed;
 }

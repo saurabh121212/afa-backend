@@ -43,7 +43,7 @@ function vatInfo(user, certificate) {
 
   let nextStep = null;
   if (status === VAT_STATUS.NONE || status === VAT_STATUS.REJECTED) {
-    if (!cert) nextStep = 'Upload your VAT Registration Certificate, then switch on "I am VAT-registered"';
+    if (!cert) nextStep = 'Upload your VAT Registration Certificate: the AFA team checks it and registers you for VAT';
     else if (cert.status === 'rejected') nextStep = 'Your certificate was rejected. Upload a new one';
     else if (status === VAT_STATUS.NONE) nextStep = 'Switch on "I am VAT-registered" to send it for review';
   } else if (status === VAT_STATUS.PENDING) {
@@ -174,7 +174,9 @@ async function onCertificateUploaded(userId) {
   const { change } = await runChange(async (transaction) => {
     const user = await lockUser(userId, transaction);
     if (!user || !isSellerType(user.userType)) return { change: null };
-    if (user.vatStatus !== VAT_STATUS.APPROVED && user.vatStatus !== VAT_STATUS.REJECTED) return { change: null };
+    // Uploading the certificate is itself the claim "I am VAT-registered" (registration never asks it):
+    // not registered yet -> waiting for review; approved / rejected -> reviewed again
+    if (user.vatStatus === VAT_STATUS.PENDING) return { change: null };
     const c = await changeStatus(
       user,
       VAT_STATUS.PENDING,

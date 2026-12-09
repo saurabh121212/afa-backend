@@ -261,6 +261,11 @@ async function updateProfile(user, data, rawBody = {}) {
     }
   }
 
+  // 6b. Trading license number: one trader per number
+  if (user.userType === 'trader' && updates.tradingLicenseNumber && updates.tradingLicenseNumber !== profile.tradingLicenseNumber) {
+    await require('./trader.service').assertLicenseFree(updates.tradingLicenseNumber, user.id);
+  }
+
   // 7. Save everything together
   await sequelize.transaction(async (transaction) => {
     if (Object.keys(updates).length) await profile.update(updates, { transaction });

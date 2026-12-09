@@ -240,7 +240,12 @@ const trader = [
   requiredChoice('businessCategory', 'Business category', TRADER_BUSINESS_CATEGORIES),
   ...contactPerson(DESIGNATIONS),
   ...businessLocation('businessAddress', 'Business address'),
-  licenseNumber('tradingLicenseNumber', 'Trading license number'),
+  // Exactly 9 digits (client's rule); one trader per number (checked in profile.service)
+  body('tradingLicenseNumber')
+    .optional({ values: 'falsy' })
+    .trim()
+    .matches(/^\d{9}$/)
+    .withMessage('Trading license number must be exactly 9 digits'),
   optionalChoice('licenseIssuingAuthority', 'License issuing authority', LICENSE_ISSUING_AUTHORITIES),
   futureDate('licenseExpiryDate', 'License expiry date', 'Your trading license has expired'),
   yearsInOperation(100),

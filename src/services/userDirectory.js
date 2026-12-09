@@ -6,6 +6,7 @@
 //
 // When a new user type is added, add one SELECT here.
 const { sequelize } = require('../models');
+const { VAT_CERTIFICATE_TYPE } = require('../config/documentTypes');
 
 const DIRECTORY_SQL = `
   SELECT fp.user_id,
@@ -183,6 +184,12 @@ async function findDocuments(filters = {}, { sort = 'oldest', limit, offset = 0 
   if (filters.documentType) {
     where.push('ud.document_type = :documentType');
     params.documentType = filters.documentType;
+  }
+  // Uploaded after registration: approved / suspended accounts (registrations are reviewed in the
+  // KYC queue), without the VAT certificate (VAT Registrations reviews it).
+  if (filters.afterRegistration) {
+    where.push("u.status IN ('approved', 'suspended') AND ud.document_type <> :vatType");
+    params.vatType = VAT_CERTIFICATE_TYPE;
   }
   if (filters.search) {
     params.search = `%${filters.search}%`;

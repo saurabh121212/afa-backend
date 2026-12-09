@@ -8,6 +8,9 @@
 const { Op } = require('sequelize');
 const models = require('../../models');
 const directory = require('../userDirectory');
+
+// Sellers: farmers, traders and logistics providers
+const SELLER_TYPES = ['farmer', 'trader', 'logistics'];
 const transactions = require('../transaction.service');
 const P = require('./periods');
 const { paidIn, salesOf, performance, groupBy, countBy, pct } = require('./metrics');
@@ -40,8 +43,10 @@ async function load(p) {
 const sum = (list, f) => round2(list.reduce((s, x) => s + num(f(x)), 0));
 
 async function todo() {
-  const [registrations, listings, payments, vat, claims, cancelRequests, refunds, contact, reviewsHeld, reviewsReported] = await Promise.all([
+  const [registrations, documents, listings, payments, vat, claims, cancelRequests, refunds, contact, reviewsHeld, reviewsReported] = await Promise.all([
     User.count({ where: { status: 'pending_approval' } }),
+    // documents approved users uploaded later (e.g. a new insurance certificate)
+    directory.findDocuments({ status: 'pending', afterRegistration: true }, { limit: 1 }).then((r) => r.total),
     Listing.count({ where: { status: 'pending' } }),
     Payment.count({ where: { method: 'bank_transfer', status: 'under_review' } }),
     User.count({ where: { vatStatus: 'pending' } }),
@@ -53,7 +58,7 @@ async function todo() {
     Review ? Review.count({ where: { status: 'held' } }) : 0,
     Review ? Review.count({ where: { status: 'published', openReports: { [Op.gt]: 0 } } }) : 0,
   ]);
-  return { registrations, listings, payments, vat, claims, cancelRequests, refunds, contactMessages: contact, reviews: reviewsHeld + reviewsReported };
+  return { registrations, documents, listings, payments, vat, claims, cancelRequests, refunds, contactMessages: contact, reviews: reviewsHeld + reviewsReported };
 }
 
 // Per seller: sales + performance in the period
@@ -137,22 +142,29 @@ async function build(p) {
   });
 
   const approved = users.filter((u) => u.status === 'approved');
+  // Approved accounts now vs at the end of the previous period (approved by then)
+  const approvedBy = (list, at) => list.filter((u) => !u.approvedAt || new Date(u.approvedAt) <= at).length;
+  const approvedSellers = approved.filter((u) => SELLER_TYPES.includes(u.userType));
   // Service bookings (already included in sales and orders above)
   const isBookingOrder = (o) => o.kind === 'booking';
   const bookingSo = (list) => list.filter((so) => so.fulfilment === 'service');
+  const productSo = (list) => list.filter((so) => so.fulfilment !== 'service');
   const cards = {
     sales: P.compare(cur.gross, prev.gross),
     netSales: P.compare(cur.net, prev.net),
     orders: P.compare(curOrders.length, prevOrders.length),
     avgOrder: P.compare(aov(curOrders), aov(prevOrders)),
     refunds: P.compare(refundIn(p.from, p.to), refundIn(p.prevFrom, p.prevTo)),
-    activeUsers: P.compare(usersIn('lastLoginAt', p.from, p.to), usersIn('lastLoginAt', p.prevFrom, p.prevTo)),
+    // Approved accounts (users / sellers); compared with the count at the end of the previous period
+    activeUsers: P.compare(approved.length, approvedBy(approved, p.prevTo)),
     newRegistrations: P.compare(usersIn('submittedAt', p.from, p.to), usersIn('submittedAt', p.prevFrom, p.prevTo)),
     approvedUsers: { value: approved.length },
-    activeSellers: P.compare(new Set(curSo.map((so) => so.sellerId)).size, new Set(prevSo.map((so) => so.sellerId)).size),
+    activeSellers: P.compare(approvedSellers.length, approvedBy(approvedSellers, p.prevTo)),
     moneyHeld: { value: money_.balanceHeld },
     bookings: P.compare(curOrders.filter(isBookingOrder).length, prevOrders.filter(isBookingOrder).length),
     bookingSales: P.compare(salesOf(bookingSo(curSo)).gross, salesOf(bookingSo(prevSo)).gross),
+    // Product orders only (sales minus booking sales)
+    productSales: P.compare(salesOf(productSo(curSo)).gross, salesOf(productSo(prevSo)).gross),
   };
 
   const byType = countBy(approved, (u) => u.userType);
@@ -166,7 +178,7 @@ async function build(p) {
 
   return {
     cards,
-    labels: Object.fromEntries(['sales', 'netSales', 'avgOrder', 'refunds', 'moneyHeld', 'bookingSales'].map((k) => [k, money(cards[k].value)])),
+    labels: Object.fromEntries(['sales', 'netSales', 'avgOrder', 'refunds', 'moneyHeld', 'bookingSales', 'productSales'].map((k) => [k, money(cards[k].value)])),
     todo: todos,
     charts: {
       sales: P.series(p, curSo.filter((so) => so.status !== 'cancelled'), (so) => so.paidAt, { sales: (so) => num(so.total), orders: () => 1 }),
@@ -193,7 +205,8 @@ async function overview(query = {}) {
   const key = JSON.stringify([p.key, p.from.toISOString().slice(0, 10), p.to.toISOString().slice(0, 10)]);
   const hit = cache.get(key);
   if (!query.refresh && hit && Date.now() - hit.at < CACHE_MS) {
-    return { ...hit.data, cached: true, cacheAgeSeconds: Math.round((Date.now() - hit.at) / 1000) };
+    // The to-do counts are always fresh (a listing approved a minute ago must not still show)
+    return { ...hit.data, todo: await todo(), cached: true, cacheAgeSeconds: Math.round((Date.now() - hit.at) / 1000) };
   }
   const data = { period: P.periodShape(p), generatedAt: new Date(), ...(await build(p)) };
   cache.set(key, { at: Date.now(), data });

@@ -79,8 +79,29 @@ async function profileSuggestion(user) {
   };
 }
 
+// A buyer's registration address becomes their first saved address ("Home", default) the first
+// time they need addresses: opening Saved Addresses, or the cart / checkout. Only for a buyer who
+// has NEVER had an address (deleted ones count: paranoid rows are kept), so deleting it is final.
+// Done here rather than at registration step 1 because the buyer can still go back and change it.
+const ensuring = new Set(); // user ids being handled (two requests at once -> one address)
+async function ensureRegistrationAddress(user) {
+  if (!user || user.userType !== 'buyer' || ensuring.has(user.id)) return;
+  ensuring.add(user.id);
+  try {
+    const ever = await Address.count({ where: { userId: user.id }, paranoid: false });
+    if (ever) return;
+    const suggestion = await profileSuggestion(user);
+    if (suggestion) await create(user, { ...suggestion, isDefault: true });
+  } catch {
+    // e.g. the registration location no longer exists: the buyer adds an address themselves
+  } finally {
+    ensuring.delete(user.id);
+  }
+}
+
 // ---------- GET /me/addresses ----------
 async function list(user) {
+  await ensureRegistrationAddress(user);
   const rows = await Address.findAll({ where: { userId: user.id }, include: include(), order: ORDER });
   return {
     items: rows.map(toPublic),
@@ -201,4 +222,4 @@ async function remove(user, id) {
   });
 }
 
-module.exports = { list, getOne, create, update, setDefault, remove, toPublic, MAX_ADDRESSES };
+module.exports = { list, getOne, create, update, setDefault, remove, toPublic, ensureRegistrationAddress, MAX_ADDRESSES };

@@ -415,10 +415,13 @@ function fullShape(doc, viewer) {
 }
 
 // GET /me/invoices, /admin/invoices   ?type=&orderId=&search=&from=&to=&page=  (admin also sellerId, buyerId)
+// Buyers and sellers: invoices + credit notes. Receipts: admin list, the order's documents, GET /me/invoices/:id.
 async function list(viewer, query = {}) {
   const pg = getPagination(query);
   const where = { ...ownerWhere(viewer) };
-  if (query.type) where.type = viewer.type === 'seller' && query.type === 'receipt' ? '__none__' : query.type;
+  // Receipts aren't in the buyer's / seller's list (buyers get theirs on the order's page).
+  if (viewer.type !== 'admin') where.type = { [Op.in]: ['invoice', 'credit_note'] };
+  if (query.type) where.type = viewer.type !== 'admin' && query.type === 'receipt' ? '__none__' : query.type;
   if (query.orderId) where.orderId = query.orderId;
   if (viewer.type === 'admin' && query.sellerId) where.sellerId = query.sellerId;
   if (viewer.type === 'admin' && query.buyerId) where.buyerId = query.buyerId;
