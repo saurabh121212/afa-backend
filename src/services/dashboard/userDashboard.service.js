@@ -198,7 +198,9 @@ async function buyer(user, p) {
   const cards = {
     orders: P.compare(cur.filter(isProduct).length, prev.filter(isProduct).length),
     bookings: P.compare(cur.filter((o) => !isProduct(o)).length, prev.filter((o) => !isProduct(o)).length),
-    spent: P.compare(spent(cur), spent(prev)),
+    spent: P.compare(spent(cur), spent(prev)), // both kinds (older apps show this one)
+    spentOrders: P.compare(spent(cur.filter(isProduct)), spent(prev.filter(isProduct))),
+    spentBookings: P.compare(spent(cur.filter((o) => !isProduct(o))), spent(prev.filter((o) => !isProduct(o)))),
     refundsReceived: P.compare(refundPaid(p.from, p.to), refundPaid(p.prevFrom, p.prevTo)),
     refundsPending: { value: round2(pending.reduce((s, r) => s + num(r.amount), 0)), count: pending.length },
   };
@@ -206,7 +208,13 @@ async function buyer(user, p) {
   return {
     role: 'buyer',
     cards,
-    labels: moneyLabels({ spent: cards.spent, refundsReceived: cards.refundsReceived, refundsPending: cards.refundsPending }),
+    labels: moneyLabels({
+      spent: cards.spent,
+      spentOrders: cards.spentOrders,
+      spentBookings: cards.spentBookings,
+      refundsReceived: cards.refundsReceived,
+      refundsPending: cards.refundsPending,
+    }),
     attention: {
       awaitingPayment: waiting.slice(0, 5).map((o) => ({
         id: o.id,
