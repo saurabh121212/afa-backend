@@ -190,9 +190,14 @@ async function buyer(user, p) {
   const cur = paid(p.from, p.to);
   const prev = paid(p.prevFrom, p.prevTo);
   const kindOf = (o) => o.kind || 'product';
+  // "Orders" match My Orders (products); bookings are counted on their own (My Bookings).
+  // Money (spent, refunds) covers both: the buyer paid for both.
+  const isProduct = (o) => kindOf(o) === 'product';
+  const productOrders = orders.filter(isProduct);
 
   const cards = {
-    orders: P.compare(cur.length, prev.length),
+    orders: P.compare(cur.filter(isProduct).length, prev.filter(isProduct).length),
+    bookings: P.compare(cur.filter((o) => !isProduct(o)).length, prev.filter((o) => !isProduct(o)).length),
     spent: P.compare(spent(cur), spent(prev)),
     refundsReceived: P.compare(refundPaid(p.from, p.to), refundPaid(p.prevFrom, p.prevTo)),
     refundsPending: { value: round2(pending.reduce((s, r) => s + num(r.amount), 0)), count: pending.length },
@@ -234,10 +239,22 @@ async function buyer(user, p) {
       openClaims: claims,
     },
     charts: {
-      spending: P.series(p, cur, (o) => o.paidAt, { spent: (o) => num(o.total), orders: () => 1 }),
-      ordersByStatus: Object.entries(countBy(orders.filter((o) => P.inRange(o.createdAt, p.from, p.to)), (o) => o.status)).map(([status, count]) => ({ status, label: ORDER_STATUS_LABELS[status] || status, count })),
+      spending: P.series(p, cur, (o) => o.paidAt, { spent: (o) => num(o.total), orders: (o) => (isProduct(o) ? 1 : 0), bookings: (o) => (isProduct(o) ? 0 : 1) }),
+      ordersByStatus: Object.entries(countBy(productOrders.filter((o) => P.inRange(o.createdAt, p.from, p.to)), (o) => o.status)).map(([status, count]) => ({ status, label: ORDER_STATUS_LABELS[status] || status, count })),
     },
-    recentOrders: orders.slice(0, 5).map((o) => ({
+    recentOrders: productOrders.slice(0, 5).map((o) => ({
+      id: o.id,
+      orderNumber: o.orderNumber,
+      kind: kindOf(o),
+      kindLabel: ORDER_KINDS[kindOf(o)] || kindOf(o),
+      status: o.status,
+      statusLabel: ORDER_STATUS_LABELS[o.status],
+      total: num(o.total),
+      totalLabel: money(o.total),
+      createdAt: o.createdAt,
+    })),
+    // Bookings on their own (dashboard "Recent Bookings" -> My Bookings)
+    recentBookings: orders.filter((o) => !isProduct(o)).slice(0, 5).map((o) => ({
       id: o.id,
       orderNumber: o.orderNumber,
       kind: kindOf(o),

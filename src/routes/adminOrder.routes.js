@@ -1,6 +1,6 @@
 // ADMIN Orders & Transactions, mounted at /api/v1/admin/orders. Admin JWT required.
 //
-//   GET  /admin/orders/stats     totals, paid value, late seller orders, payments to review
+//   GET  /admin/orders/stats     totals, paid value, late seller orders (for the list's filters except status / late), payments to review
 //   GET  /admin/orders           list (?status=&paymentMethod=&sellerId=&late=true&from=&to=&search=&sort=&page=)
 //   GET  /admin/orders/export    same list as CSV
 //   GET  /admin/orders/:id       full details: buyer, seller orders, items, payments, timeline,
@@ -22,7 +22,7 @@ const { protectAdmin } = require('../middlewares/adminAuth');
 const router = express.Router();
 router.use(protectAdmin);
 
-router.get('/stats', controller.stats);
+router.get('/stats', rules.adminList, validate, controller.stats);
 router.get('/export', rules.adminList, validate, controller.exportCsv);
 router.get('/cancellation-requests', refundRules.requestList, validate, cancellation.requestList);
 router.post('/cancellation-requests/:requestId/decide', refundRules.decideRequest, validate, cancellation.decideRequest);

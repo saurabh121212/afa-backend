@@ -7,7 +7,7 @@ const { sendFile } = require('./order.controller');
 const adminId = (req) => req.admin.id;
 
 // ---------- orders ----------
-const stats = asyncHandler(async (req, res) => res.json({ success: true, data: await service.stats() }));
+const stats = asyncHandler(async (req, res) => res.json({ success: true, data: await service.stats(req.validated) }));
 const list = asyncHandler(async (req, res) => res.json({ success: true, data: await service.list(req.validated) }));
 const getOne = asyncHandler(async (req, res) => res.json({ success: true, data: await service.getById(req.validated.id) }));
 const exportCsv = asyncHandler(async (req, res) => {

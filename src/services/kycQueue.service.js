@@ -33,12 +33,13 @@ const urgentCutoff = (now = new Date()) => new Date(now.getTime() - KYC_URGENT_A
 // GET /admin/kyc-queue/stats
 async function stats() {
   const today = startOfToday();
-  const [totalPending, urgent, approvedToday, rejectedToday, documentsToReview] = await Promise.all([
+  const [totalPending, urgent, approvedToday, rejectedToday, documentsToReview, documentsAfterRegistration] = await Promise.all([
     directory.countUsers({ status: USER_STATUS.PENDING_APPROVAL }),
     directory.countUsers({ status: USER_STATUS.PENDING_APPROVAL, submittedBefore: urgentCutoff() }),
     User.count({ where: { status: USER_STATUS.APPROVED, approvedAt: { [Op.gte]: today } } }),
     User.count({ where: { status: USER_STATUS.REJECTED, statusChangedAt: { [Op.gte]: today } } }),
     directory.findDocuments({ status: 'pending' }, { limit: 1 }).then((r) => r.total),
+    directory.findDocuments({ status: 'pending', afterRegistration: true }, { limit: 1 }).then((r) => r.total),
   ]);
   return {
     totalPending,
@@ -46,6 +47,7 @@ async function stats() {
     approvedToday,
     rejectedToday,
     documentsToReview, // uploaded documents not reviewed yet (all users)
+    documentsAfterRegistration, // of those: uploaded by approved / suspended users (not VAT)
     urgentAfterDays: KYC_URGENT_AFTER_DAYS,
   };
 }
@@ -103,7 +105,7 @@ async function list(query) {
   return { items, pagination: paginationMeta(pg, total) };
 }
 
-// GET /admin/kyc-queue/documents?status=pending&userType=&documentType=&search=&sort=oldest&page=&limit=
+// GET /admin/kyc-queue/documents?status=pending&userType=&documentType=&afterRegistration=true&search=&sort=oldest&page=&limit=
 // Each item links to the existing admin APIs to open and review the file.
 async function listDocuments(query) {
   const pg = getPagination(query);
@@ -112,6 +114,7 @@ async function listDocuments(query) {
       status: query.status || 'pending',
       userType: query.userType,
       documentType: query.documentType,
+      afterRegistration: query.afterRegistration,
       search: query.search,
     },
     { sort: query.sort, limit: pg.limit, offset: pg.offset }

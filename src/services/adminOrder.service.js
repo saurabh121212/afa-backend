@@ -102,19 +102,30 @@ async function shapeMany(orders, { full = false } = {}) {
   });
 }
 
-// GET /admin/orders/stats
-async function stats() {
+// GET /admin/orders/stats   (?kind=&paymentMethod=&from=&to=&search=&sellerId= - the list's filters)
+// The order cards count the orders the list's filters match, so "Bookings" shows the bookings'
+// numbers. Status and "late" are left out: the cards are the status shortcuts themselves. The
+// review / decide counts (payments, cancel requests, claims, refunds) stay platform-wide: they are
+// the badges of the other tabs.
+async function stats(query = {}) {
+  const { status, late, ...filters } = query; // eslint-disable-line no-unused-vars
+  const where = await buildWhere(filters);
+  const filtered = Reflect.ownKeys(where).length > 0;
   const grouped = await Order.findAll({
+    where,
     attributes: ['status', [sequelize.fn('COUNT', sequelize.col('id')), 'total'], [sequelize.fn('SUM', sequelize.col('total')), 'amount']],
     group: ['status'],
     raw: true,
   });
+  const orderIds = filtered ? (await Order.findAll({ where, attributes: ['id'] })).map((o) => o.id).concat(0) : null;
   const byStatus = Object.fromEntries(Object.values(ORDER_STATUS).map((s) => [s, { count: 0, amount: 0 }]));
   grouped.forEach((g) => {
     byStatus[g.status] = { count: Number(g.total), amount: round2(g.amount || 0) };
   });
   const [lateSellerOrders, paymentsToReview, cancelRequestsToDecide, claimsToDecide, refundsToPay] = await Promise.all([
-    SellerOrder.count({ where: { status: SELLER_ORDER_STATUS.PAID, confirmBy: { [Op.lt]: new Date() } } }),
+    SellerOrder.count({
+      where: { status: SELLER_ORDER_STATUS.PAID, confirmBy: { [Op.lt]: new Date() }, ...(orderIds ? { orderId: orderIds } : {}) },
+    }),
     Payment.count({ where: { method: 'bank_transfer', status: 'under_review' } }),
     CancellationRequest.count({ where: { status: 'escalated' } }),
     Claim.count({ where: { status: 'escalated' } }),

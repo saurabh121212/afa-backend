@@ -12,6 +12,7 @@ const { getPagination, paginationMeta } = require('../utils/pagination');
 const shared = require('./orderShared');
 const { ORDER_STATUS, ORDER_STATUS_LABELS, SELLER_ORDER_STATUS, PAYMENT_METHODS, ORDER_KINDS } = require('../config/orders');
 const orderNotify = require('./orderNotify.service');
+const reviews = require('./review.service');
 const cancellations = require('./cancellation.service');
 const claims = require('./claim.service');
 const { refundShape } = require('./refund.service');
@@ -160,6 +161,7 @@ async function confirmReceived(user, orderId, sellerOrderId) {
     await applyStatus(so, to, { type: 'buyer', id: user.id }, { note: 'Confirmed by the buyer' }, transaction);
   });
   orderNotify.sellerOrderStatusChanged(sellerOrderId);
+  reviews.requestReview(sellerOrderId); // "How was your order?" (never throws)
   return getMine(user, orderId);
 }
 

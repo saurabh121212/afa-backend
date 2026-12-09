@@ -38,6 +38,21 @@ async function assertNoDuplicates(data, excludeUserId = null) {
   }
 }
 
+// A trading license number belongs to one trader (also counts disabled accounts' profiles).
+async function assertLicenseFree(tradingLicenseNumber, userId) {
+  if (!tradingLicenseNumber) return;
+  const taken = await TraderProfile.findOne({
+    where: { tradingLicenseNumber, userId: { [Op.ne]: userId } },
+    attributes: ['id'],
+  });
+  if (taken) {
+    throw new ApiError(409, 'This trading license number is already registered', {
+      code: 'DUPLICATE_VALUE',
+      errors: [{ field: 'tradingLicenseNumber', message: 'This trading license number is already registered by another trader' }],
+    });
+  }
+}
+
 const step1Values = (data) => ({
   businessName: data.businessName,
   registrationNumberTin: data.registrationNumberTin,
@@ -121,6 +136,10 @@ async function saveAddressAndLicense(user, data) {
     if (data[f] !== undefined) updates[f] = data[f];
   });
 
+  if (updates.tradingLicenseNumber && updates.tradingLicenseNumber !== profile.tradingLicenseNumber) {
+    await assertLicenseFree(updates.tradingLicenseNumber, user.id);
+  }
+
   // Check the location using the new values, falling back to saved ones
   const pick = (f) => (updates[f] !== undefined ? updates[f] : profile[f]);
   await locationService.assertValidChain(
@@ -169,6 +188,7 @@ module.exports = {
   register,
   updateBusinessInformation,
   saveAddressAndLicense,
+  assertLicenseFree,
   findUserIdByTin,
   getDisplayName,
   onSubmit,

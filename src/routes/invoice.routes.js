@@ -1,4 +1,4 @@
-// MY INVOICES, mounted at /api/v1/me/invoices. Buyers, farmers and traders.
+// MY INVOICES, mounted at /api/v1/me/invoices. Buyers, farmers, traders and logistics providers.
 //   Buyer : the invoices of their orders (one per seller), receipts, credit notes
 //   Seller: invoices issued in their name + credit notes (no receipts)
 //
@@ -12,7 +12,7 @@ const validate = require('../middlewares/validate');
 const { protectUser, requireUserType } = require('../middlewares/userAuth');
 
 const router = express.Router();
-router.use(protectUser, requireUserType('buyer', 'farmer', 'trader'));
+router.use(protectUser, requireUserType('buyer', 'farmer', 'trader', 'logistics'));
 
 router.get('/', rules.myInvoices, validate, controller.mine.list);
 router.get('/:id', rules.invoiceById, validate, controller.mine.getOne);

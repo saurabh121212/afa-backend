@@ -1,6 +1,7 @@
 // Reviews & Ratings.
 //
-// After a seller order (or service booking) is COMPLETED, the buyer rates it once: 1-5 stars + an optional comment.
+// Once the buyer has the order - Delivered / Collected, a booking marked "Service Done", or Completed -
+// they rate it once: 1-5 stars + an optional comment (also while a claim is open).
 // One review per seller order. It counts for the SELLER and for each LISTING in that order.
 //   - goes live at once ("published"), unless the comment has a blocked word, a phone number or an
 //     email address -> "held" until the admin approves it
@@ -14,7 +15,7 @@ const REVIEW_STATUS = { PUBLISHED: 'published', HELD: 'held', HIDDEN: 'hidden' }
 const REVIEW_STATUS_LABELS = { published: 'Published', held: 'Waiting for Approval', hidden: 'Hidden' };
 
 const REVIEW_RULES = {
-  windowDays: 30, // the buyer can review up to 30 days after the order completes
+  windowDays: 30, // the buyer can review up to 30 days after receiving the order
   editDays: 7, // one edit, within 7 days of writing the review
   maxEdits: 1,
   commentMin: 3,
@@ -68,6 +69,17 @@ const parseWordList = (value) =>
     .map((w) => w.trim().toLowerCase())
     .filter(Boolean);
 
+// Statuses in which the buyer has the order and may review it ("Service Done" is delivered for bookings).
+const REVIEWABLE_STATUSES = ['delivered', 'collected', 'completed'];
+// When the buyer received it (orders completed without a delivery time: when completed)
+const receivedAt = (so) => so.deliveredAt || so.completedAt || null;
+// Last moment to review, or null
+const reviewOpenUntil = (so) => {
+  const at = receivedAt(so);
+  return at ? new Date(new Date(at).getTime() + REVIEW_RULES.windowDays * 86400000) : null;
+};
+const isReviewable = (so) => REVIEWABLE_STATUSES.includes(so.status) && Boolean(reviewOpenUntil(so)) && reviewOpenUntil(so) > new Date();
+
 module.exports = {
   REVIEW_STATUS,
   REVIEW_STATUS_LABELS,
@@ -78,4 +90,8 @@ module.exports = {
   REVIEW_SORTS,
   holdReasons,
   parseWordList,
+  REVIEWABLE_STATUSES,
+  receivedAt,
+  reviewOpenUntil,
+  isReviewable,
 };

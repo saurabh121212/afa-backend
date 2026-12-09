@@ -139,6 +139,7 @@ async function loadVisibleListing(listingId, transaction) {
 // The address used for delivery fees: the one asked for, else the buyer's Default address
 async function pickAddress(user, addressId) {
   if (addressId) return addressService.getOne(user, addressId); // 404 if not the buyer's
+  await addressService.ensureRegistrationAddress(user); // first time: the registration address
   const def = await Address.findOne({ where: { userId: user.id, isDefault: true }, attributes: ['id'] });
   return def ? addressService.getOne(user, def.id) : null;
 }

@@ -8,6 +8,7 @@ const { UserDocument } = require('../models');
 const ApiError = require('../utils/ApiError');
 const { getDocumentTypes, getDocumentType, isAvailableFor, countsForKyc, hasExpiry, VAT_CERTIFICATE_TYPE } = require('../config/documentTypes');
 const creditScore = require('./creditScore.service');
+const verification = require('./verification.service');
 
 // Insurance documents: "YYYY-MM-DD", a real date, not in the past (Eswatini date)
 function checkExpiry(value, label) {
@@ -22,6 +23,9 @@ function checkExpiry(value, label) {
   return v;
 }
 const vatService = require('./vat.service');
+const notifications = require('./notification.service');
+const directory = require('./userDirectory');
+const { USER_STATUS, USER_TYPE_LABELS } = require('../utils/constants');
 const { kindForMimeType, fileMatchesKind, formatLabels } = require('../utils/fileTypes');
 
 const uploadRoot = () => path.resolve(config.upload.dir);
@@ -134,7 +138,9 @@ async function upload(user, documentType, file, fields = {}) {
 
   // A new VAT certificate needs a fresh review: approved / rejected VAT goes back to "pending"
   const vatChange = documentType === VAT_CERTIFICATE_TYPE ? await vatService.onCertificateUploaded(user.id) : null;
-  creditScore.refreshSoon(user.id, 'document_change'); // a new file waits for approval again
+  await verification.refreshFlag(user.id); // a new file waits for approval again: not verified until then
+  creditScore.refreshSoon(user.id, 'document_change');
+  tellAdminsAboutUpload(user, rules.label, documentType);
 
   return {
     documentType,
@@ -142,6 +148,27 @@ async function upload(user, documentType, file, fields = {}) {
     document: document.toJSON(),
     ...(vatChange ? { vatStatus: vatChange.to } : {}),
   };
+}
+
+// A document uploaded AFTER registration (approved / suspended account) -> the admins' bell, so it
+// doesn't wait unseen. Registration uploads come with the "new registration" notice instead; VAT
+// certificates have their own "VAT registration to review" notice. Never throws.
+function tellAdminsAboutUpload(user, label, documentType) {
+  if (documentType === VAT_CERTIFICATE_TYPE) return;
+  if (![USER_STATUS.APPROVED, USER_STATUS.SUSPENDED].includes(user.status)) return;
+  directory
+    .findMany([user.id])
+    .then((map) => {
+      const dir = map.get(user.id);
+      const name = (dir && dir.display_name) || user.email;
+      notifications.toAdmins({
+        type: 'admin.document',
+        title: `Document to review: ${label}`,
+        body: `${name} (${USER_TYPE_LABELS[user.userType] || user.userType}) uploaded a ${label}.`,
+        data: { screen: 'admin_user', userId: user.id },
+      });
+    })
+    .catch((err) => console.error('[documents] admin notice failed', err.message));
 }
 
 // DELETE .../documents/:documentType -> the "X" on a document card
@@ -156,6 +183,7 @@ async function remove(user, documentType) {
 
   // No certificate = no proof of VAT registration
   const vatChange = documentType === VAT_CERTIFICATE_TYPE ? await vatService.onCertificateRemoved(user.id) : null;
+  await verification.refreshFlag(user.id);
   creditScore.refreshSoon(user.id, 'document_change');
   return { documentType, ...(vatChange ? { vatStatus: vatChange.to } : {}) };
 }
@@ -172,7 +200,10 @@ async function removeTypes(userId, documentTypes) {
     await deleteFileQuietly(absolutePath(filePath));
     removed.push(doc.documentType);
   }
-  if (removed.length) creditScore.refreshSoon(userId, 'document_change');
+  if (removed.length) {
+    await verification.refreshFlag(userId);
+    creditScore.refreshSoon(userId, 'document_change');
+  }
   return removed;
 }
 
